@@ -5,3 +5,9 @@
 - Sonidos: Kenney — Sci-fi Sounds, Interface Sounds e Impact Sounds (CC0) · https://kenney.nl
 - Tipografías: Fredoka y Nunito (SIL Open Font License) · Google Fonts
 - Diseño de acertijos, máquinas, animaciones y código: creados para este proyecto.
+
+
+## Versión 2.5D
+
+- Modelos 3D: Kenney — Mini Characters, Space Station Kit y Factory Kit (CC0, https://kenney.nl).
+- Motor 2.5D y render: código propio de este proyecto.
