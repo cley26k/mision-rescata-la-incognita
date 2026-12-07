@@ -888,7 +888,7 @@ function drawX3(x,dt,holo,hx,hy,hh){x.an=x.an||{};const a=holo?(x.anH||(x.anH={}
 /* ---------- objetos cargables ---------- */
 function drawItem3(it,x,y,h,held,ry=0){const sq=it.land>0?it.land:0;const s=1+sq*.2;
  if(it.kind==='tag'){if(held){const fx=Math.sin(ry),fz=Math.cos(ry);E.draw('quad',M4.trs(OX+x+fx*1.6,h,y+fz*1.6,ry,38,17,1,-.15),{tex:tagTex(it.t),noCull:true,et:.2});B(x,y,h-1,40,2.5,19,'#c9c1ad',{rx:-.15,ry});}
-  else{const bob=Math.max(0,Math.sin(T*2.4+x))*3;B(x,y,h+bob,48*s,24*s,7,'#c9c1ad');E.draw('quad',M4.trs(OX+x,h+7.2+bob,y+6.5,0,44*s,20*s,1,-1.05),{tex:tagTex(it.t),et:.35,noCull:true});E.draw('box',M4.trs(OX+x,h+.6,y,0,56*s,.5,30*s),{tint:C({inc:'#b48cff',coef:'#ffb066',ti:'#6fc0ff'}[it.t]||'#fff'),alpha:.18+.12*Math.sin(T*3+x),add:true,unlit:true,cast:false,order:2});}}
+  else{const bob=0;B(x,y,h+bob,48*s,24*s,7,'#c9c1ad');E.draw('quad',M4.trs(OX+x,h+7.2+bob,y+6.5,0,44*s,20*s,1,-1.05),{tex:tagTex(it.t),et:.35,noCull:true});E.draw('box',M4.trs(OX+x,h+.6,y,0,56*s,.5,30*s),{tint:C({inc:'#b48cff',coef:'#ffb066',ti:'#6fc0ff'}[it.t]||'#fff'),alpha:.18+.12*Math.sin(T*3+x),add:true,unlit:true,cast:false,order:2});}}
  else if(it.kind==='clamp'){const sc=held?.75:1,ox=Math.cos(ry)*16*sc,oz=-Math.sin(ry)*16*sc;B(x,y,h,40*sc,10*sc,8*sc,'#b9c4cc',{ry});B(x-ox,y-oz,h,8*sc,10*sc,18*sc,'#9aa6ae',{ry});B(x+ox,y+oz,h,8*sc,10*sc,18*sc,'#9aa6ae',{ry});B(x,y,h+8,10,8,5,ROOMCOL[0],{emit:mulc(C(ROOMCOL[0]),.2)});}
  else if(it.kind==='gear'){E.draw('f:cog-a',gearM(OX+x,h+14,y,26,T*(held?2:.4)),{tex:'w',tint:C('#7fe0b0'),et:.25});}
  else if(it.kind==='tool'){B(x,y,h,7,7,22,'#c9d1d6',{mesh:'cyl'});if(it.t==='extractor'){B(x,y,h+20,22,14,14,'#f08a32');E.draw('plane',M4.trs(OX+x,h+34.5,y,0,20,1,12),{tex:signTex('ext','−','','#f08a32'),et:.3});}
@@ -1430,7 +1430,7 @@ const inks=()=>CLUE3.filter(k=>S.case&&S.case.clues[k]).length;
 const nClues=()=>CLUEK.filter(k=>S.case&&S.case.clues[k]).length;
 
 /* ---------- geometría del exterior (cajas con altura: se puede subir encima de las bajas) ---------- */
-let EB=[],LAD=[],NPC={},DECO={},GHD=0,TAGK=null,TAGA=0;
+let MKS=null,EB=[],LAD=[],NPC={},DECO={},GHD=0,TAGK=null,TAGA=0;
 // camino único: campamento → Glorp → invernadero → plaza → camión → antena → búnker (más un ramal desde la entrada)
 const EPATH=[[[1100,1420],[1100,1250],[1190,1195],[1290,1180],58],[[1190,1195],[1000,1215],[800,1210],[640,1150],[548,1060],[480,930],[410,800],56],[[410,800],[560,770],[800,722],[960,700],56],[[1240,720],[1320,770],[1420,872],[1520,945],56],[[1520,945],[1640,960],[1790,905],[1810,720],[1770,540],[1731,440],52],[[1731,440],[1580,445],[1400,432],[1180,430],[1100,440],58]];
 const TRAIL=[[1100,1420],[1100,1250],[1190,1195],[1290,1180],[1190,1195],[1000,1215],[800,1210],[640,1150],[548,1060],[480,930],[410,800],[560,770],[800,722],[1100,700],[1320,770],[1420,872],[1520,945],[1640,960],[1790,905],[1810,720],[1770,540],[1731,440],[1580,445],[1400,432],[1180,430],[1100,400]];
@@ -1713,11 +1713,11 @@ function borderInit(){const B2=[];let i=0;const add=(x,y)=>{i++;B2.push([x+(hash
  for(let y=110;y<EH-30;y+=82){for(let x=-300;x<70;x+=86)add(x,y);for(let x=EW-50;x<EW+300;x+=86)add(x,y);}
  const M=[];for(let k=0;k<26;k++){const a=k/26;const x=-500+a*(EW+1000);M.push([x+(hash(k,95)-.5)*120,-520-hash(k,96)*260,380+hash(k,97)*360,280+hash(k,98)*260]);}
  for(let k=0;k<10;k++){M.push([-560-hash(k,99)*200,k*170,340+hash(k,100)*260,240+hash(k,101)*200]);M.push([EW+560+hash(k,102)*200,k*170,340+hash(k,103)*260,240+hash(k,104)*200]);}
- const SB=[];for(let x=-300;x<EW+300;x+=70){for(let y=EH-60;y<EH+260;y+=60){i++;SB.push([x+(hash(i,91)-.5)*40,y+(hash(i,92)-.5)*30,.8+hash(i,93)*.6,i]);}}DECO.sbush=SB;
+ const SB=[];for(let x=-300;x<EW+300;x+=70){for(let y=EH+10;y<EH+300;y+=66){i++;SB.push([x+(hash(i,91)-.5)*40,y+(hash(i,92)-.5)*30,.8+hash(i,93)*.6,i]);}}DECO.sbush=SB;
  DECO.border=B2;DECO.mount=M;}
 function drawBorder(){if(!DECO.border)borderInit();const kx=VW/960;
  for(const[x,y,s2,h]of DECO.border){if(!vis(x,y,120))continue;MD(['n:tree_pineTallA','n:tree_pineRoundC','n:tree_pineDefaultA'][h%3],x,y,0,118*s2,h*.7,{sx:1.5,sz:1.5,cast:false});}
- for(const[x,y,s2,h]of DECO.sbush){if(!vis(x,y,80))continue;MD(h%3?'n:plant_bushLarge':'n:plant_bushDetailed',x,y,0,(h%3?95:70)*s2,h,{cast:false});}
+ for(const[x,y,s2,h]of DECO.sbush){if(!vis(x,y,80))continue;MD(['n:tree_pineTallA','n:tree_pineRoundC','n:tree_pineDefaultA'][h%3],x,y,0,(y<EH+60?62:90)*s2,h*.7,{sx:1.4,sz:1.4,cast:false});}
  for(const[x,y,w,h]of DECO.mount){if(Math.abs(x-CAME.x)>1400*kx+w||y-CAME.y<-2200||y-CAME.y>1200)continue;E.draw('cone',M4.trs(OX+x,0,y,x*.01,w,h,w*.8),{tint:C('#26304a'),cast:false});E.draw('cone',M4.trs(OX+x,h*.68,y,x*.01,w*.32,h*.32,w*.26),{tint:C('#c9d3e8'),cast:false});}}
 function tree(x,y,k,s){if(!vis(x,y,80))return;const sw=Math.sin(T*.8+x*.01)*.03;
  if(PACK3.models['n:tree_oak']){const h=(x*7+y*3)|0;const M=k==='pine'?['n:tree_pineTallA','n:tree_pineRoundC','n:tree_pineDefaultA'][h%3]:['n:tree_oak','n:tree_detailed','n:tree_fat','n:tree_default'][h%4];MD(M,x,y,0,(k==='pine'?112:118)*s,h*.7,{sx:k==='pine'?1.45:1.15,sz:k==='pine'?1.45:1.15,rx:sw*.5});return;}
@@ -1735,7 +1735,7 @@ function drawPi(dt){const n=NPC.pi;if(!vis(n.x,n.y))return;const z=n.z||0,a=Math
  for(let i=0;i<3;i++)P(-6+i*7,0,19.5,3,14.5,.6,'#b85e20');}
 function drawExt(active,dt){OX=4*RS;ensureCase();if(!EXG){paintExtGround();EXD.c=document.createElement('canvas');EXD.c.width=EW*ESC;EXD.c.height=EH*ESC;EXD.g=EXD.c.getContext('2d');EXD.t=E.texFrom(EXD.c);}
  if(!EB.length)buildExt();
- E.draw('plane',M4.trs(OX+EW/2,-1,EH/2,0,EW*3,1,EH*3),{tint:C('#14281d'),cast:false});
+ E.draw('plane',M4.trs(OX+EW/2,-1,EH/2,0,EW*3,1,EH*3),{tint:C('#203b29'),cast:false});
  E.draw('plane',M4.trs(OX+EW/2,0,EH/2,0,EW,1,EH),{tex:EXG});
  if(active){if(FR%2===1)paintExtDecal();if(FR%2===1)E.upd(EXD.t,EXD.c);E.draw('plane',M4.trs(OX+EW/2,.8,EH/2,0,EW,1,EH),{tex:EXD.t,alpha:.999,cut:.01,et:.6,order:-1,cast:false});}
  const lu=S.lightUp;
@@ -1824,7 +1824,7 @@ function drawExt(active,dt){OX=4*RS;ensureCase();if(!EXG){paintExtGround();EXD.c
 function drawOopi(ri,dt){if(mode!=='play'||ri!==S.room)return;OX=ri*RS;const t=routeTarget();const a=t&&t[0]===ri?Math.atan2(t[2]-OO.y,t[1]-OO.x):OO.ang;OO.ang=angLerp(OO.ang,a,Math.min(1,dt*3));
  const md=OO.mood>0;MD('f:oopi',OO.x,OO.y,OO.h+(md?Math.abs(Math.sin(T*14))*5:0),52,Math.PI/2-OO.ang+(md?Math.sin(T*18)*.25:0),{emit:md?[.4,.16,0]:OO.say>0?[.05,.25,.12]:[0,0,0]});if(md)E.light(OX+OO.x,OO.h,OO.y,140,[1,.55,.15]);
  const st=OO.tour&&OO.tour.ri===ri&&OO.tour.stop;if(st){const pu=(T*1.2)%1;E.draw('torus',M4.trs(OX+st[0],1.5,st[1],0,40+pu*40,4,30+pu*30),{tint:C('#7fe0b0'),unlit:true,alpha:.8*(1-pu),add:true,cast:false,glow:1,order:3});E.draw('cone',M4.trs(OX+st[0],0,st[1],0,70,OO.h+20,55),{tint:C('#bfffe0'),unlit:true,alpha:.07,add:true,cast:false,order:3,noCull:true});E.light(OX+st[0],60,st[1],160,[.5,1,.7]);}B(OO.x,OO.y,OO.h+28,26,26,1,'#ffffff',{mesh:'cyl',alpha:.25+.1*Math.sin(T*40),add:true,unlit:true,cast:false,order:3});E.light(OX+OO.x,OO.h,OO.y,110,[.3,.9,.5]);
- if(t&&t[0]===ri&&!st){const p=PL[0];if(Math.hypot(p.x-t[1],p.y-t[2])>50||S.room!==4){const h=t[3]+Math.sin(T*3)*6;E.draw('box',M4.trs(OX+t[1],h,t[2],T*2,14,14,14,.6,.6),{tint:C('#2fbf7a'),emit:[.05,.25,.12]});E.draw('cone',M4.trs(OX+t[1],h-2,t[2],T*2,12,-16,12),{tint:C('#2fbf7a'),emit:[.05,.25,.12],noCull:true});
+ if(t&&t[0]===ri&&!st){const p=PL[0];if(Math.hypot(p.x-t[1],p.y-t[2])>50||S.room!==4){if(!MKS||Math.hypot(MKS[0]-t[1],MKS[1]-t[2])>400)MKS=[t[1],t[2],t[3]];MKS[0]+=(t[1]-MKS[0])*.12;MKS[1]+=(t[2]-MKS[1])*.12;MKS[2]+=(t[3]-MKS[2])*.12;const h=MKS[2]+Math.sin(T*2)*4;E.draw('box',M4.trs(OX+MKS[0],h,MKS[1],T*2,14,14,14,.6,.6),{tint:C('#2fbf7a'),emit:[.05,.25,.12]});E.draw('cone',M4.trs(OX+MKS[0],h-2,MKS[1],T*2,12,-16,12),{tint:C('#2fbf7a'),emit:[.05,.25,.12],noCull:true});
   E.draw('cyl',M4.trs(OX+t[1],0,t[2],0,6,h,6),{tint:C('#7fe0b0'),unlit:true,alpha:.12,add:true,cast:false,order:3});}}}
 const _paintDecal=paintDecal;paintDecal=function(ri){if(ri!==4)_paintDecal(ri);};
 const _drawRoom3=drawRoom3;drawRoom3=function(ri,active,dt){if(ri===4)drawExt(active,dt);else{_drawRoom3(ri,active,dt);}if(active)drawOopi(ri,dt);};
@@ -2129,6 +2129,7 @@ let PLAYT=0;const _update12=update;update=function(dt){_update12(dt);if(mode==='
 /* ---------- estilos y elementos nuevos ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 #stage{border-radius:0!important}
+.inc i,#splash .go{animation:none!important;transform:none!important}
 #sub{cursor:pointer}
 #sub.wait{padding-bottom:1.7em!important}
 #sub.wait::after{content:'Clic, E o Enter para seguir ▸';position:absolute;right:1.1em;bottom:.45em;font-size:.72em;font-weight:700;letter-spacing:.04em;color:#c9b2ff;animation:subNext 1.2s ease-in-out infinite}
@@ -2227,7 +2228,7 @@ function openGuideIndex(){const L=[['story','La historia de X']];if(S.case&&S.ca
 $('bGuide')&&($('bGuide').onclick=()=>{if(mode==='play'&&!S.ended)openGuideIndex();});
 
 // teclado: la guía, la pista y las conversaciones capturan las teclas antes que el juego
-addEventListener('keydown',e=>{const k=e.key;
+var REPT=0;addEventListener('keydown',e=>{const k=e.key;if(e.repeat&&mode==='play'&&PL.some(p=>p.dial)){const n=performance.now();if(n-REPT<220){e.stopImmediatePropagation();e.preventDefault();return;}REPT=n;}
  if(GD){if(['ArrowRight','Enter',' ','e','E'].includes(k)){if(document.activeElement&&document.activeElement.tagName==='BUTTON'&&$('guide').contains(document.activeElement)&&(k==='Enter'||k===' ')){e.stopImmediatePropagation();return;}guideStep(1);}else if(k==='ArrowLeft')guideStep(-1);else if(k==='Escape'&&!GD.o.noClose)closeGuide(false);e.stopImmediatePropagation();e.preventDefault();return;}
  if(!$('hintCard').hidden){if(['Enter',' ','Escape','e','E','h','H'].includes(k)){closeHint();}e.stopImmediatePropagation();e.preventDefault();return;}
  if(mode==='play'&&SUBW){if(['Enter',' ','e','E','0'].includes(k)){subNext();e.stopImmediatePropagation();e.preventDefault();return;}
