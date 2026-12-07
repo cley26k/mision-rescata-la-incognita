@@ -3,6 +3,7 @@
 /* ---------- estilos y elementos nuevos ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 #stage{border-radius:0!important}
+.inc i,#splash .go{animation:none!important;transform:none!important}
 #sub{cursor:pointer}
 #sub.wait{padding-bottom:1.7em!important}
 #sub.wait::after{content:'Clic, E o Enter para seguir ▸';position:absolute;right:1.1em;bottom:.45em;font-size:.72em;font-weight:700;letter-spacing:.04em;color:#c9b2ff;animation:subNext 1.2s ease-in-out infinite}
@@ -101,7 +102,7 @@ function openGuideIndex(){const L=[['story','La historia de X']];if(S.case&&S.ca
 $('bGuide')&&($('bGuide').onclick=()=>{if(mode==='play'&&!S.ended)openGuideIndex();});
 
 // teclado: la guía, la pista y las conversaciones capturan las teclas antes que el juego
-addEventListener('keydown',e=>{const k=e.key;
+var REPT=0;addEventListener('keydown',e=>{const k=e.key;if(e.repeat&&mode==='play'&&PL.some(p=>p.dial)){const n=performance.now();if(n-REPT<220){e.stopImmediatePropagation();e.preventDefault();return;}REPT=n;}
  if(GD){if(['ArrowRight','Enter',' ','e','E'].includes(k)){if(document.activeElement&&document.activeElement.tagName==='BUTTON'&&$('guide').contains(document.activeElement)&&(k==='Enter'||k===' ')){e.stopImmediatePropagation();return;}guideStep(1);}else if(k==='ArrowLeft')guideStep(-1);else if(k==='Escape'&&!GD.o.noClose)closeGuide(false);e.stopImmediatePropagation();e.preventDefault();return;}
  if(!$('hintCard').hidden){if(['Enter',' ','Escape','e','E','h','H'].includes(k)){closeHint();}e.stopImmediatePropagation();e.preventDefault();return;}
  if(mode==='play'&&SUBW){if(['Enter',' ','e','E','0'].includes(k)){subNext();e.stopImmediatePropagation();e.preventDefault();return;}

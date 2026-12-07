@@ -111,7 +111,7 @@ function drawX3(x,dt,holo,hx,hy,hh){x.an=x.an||{};const a=holo?(x.anH||(x.anH={}
 /* ---------- objetos cargables ---------- */
 function drawItem3(it,x,y,h,held,ry=0){const sq=it.land>0?it.land:0;const s=1+sq*.2;
  if(it.kind==='tag'){if(held){const fx=Math.sin(ry),fz=Math.cos(ry);E.draw('quad',M4.trs(OX+x+fx*1.6,h,y+fz*1.6,ry,38,17,1,-.15),{tex:tagTex(it.t),noCull:true,et:.2});B(x,y,h-1,40,2.5,19,'#c9c1ad',{rx:-.15,ry});}
-  else{const bob=Math.max(0,Math.sin(T*2.4+x))*3;B(x,y,h+bob,48*s,24*s,7,'#c9c1ad');E.draw('quad',M4.trs(OX+x,h+7.2+bob,y+6.5,0,44*s,20*s,1,-1.05),{tex:tagTex(it.t),et:.35,noCull:true});E.draw('box',M4.trs(OX+x,h+.6,y,0,56*s,.5,30*s),{tint:C({inc:'#b48cff',coef:'#ffb066',ti:'#6fc0ff'}[it.t]||'#fff'),alpha:.18+.12*Math.sin(T*3+x),add:true,unlit:true,cast:false,order:2});}}
+  else{const bob=0;B(x,y,h+bob,48*s,24*s,7,'#c9c1ad');E.draw('quad',M4.trs(OX+x,h+7.2+bob,y+6.5,0,44*s,20*s,1,-1.05),{tex:tagTex(it.t),et:.35,noCull:true});E.draw('box',M4.trs(OX+x,h+.6,y,0,56*s,.5,30*s),{tint:C({inc:'#b48cff',coef:'#ffb066',ti:'#6fc0ff'}[it.t]||'#fff'),alpha:.18+.12*Math.sin(T*3+x),add:true,unlit:true,cast:false,order:2});}}
  else if(it.kind==='clamp'){const sc=held?.75:1,ox=Math.cos(ry)*16*sc,oz=-Math.sin(ry)*16*sc;B(x,y,h,40*sc,10*sc,8*sc,'#b9c4cc',{ry});B(x-ox,y-oz,h,8*sc,10*sc,18*sc,'#9aa6ae',{ry});B(x+ox,y+oz,h,8*sc,10*sc,18*sc,'#9aa6ae',{ry});B(x,y,h+8,10,8,5,ROOMCOL[0],{emit:mulc(C(ROOMCOL[0]),.2)});}
  else if(it.kind==='gear'){E.draw('f:cog-a',gearM(OX+x,h+14,y,26,T*(held?2:.4)),{tex:'w',tint:C('#7fe0b0'),et:.25});}
  else if(it.kind==='tool'){B(x,y,h,7,7,22,'#c9d1d6',{mesh:'cyl'});if(it.t==='extractor'){B(x,y,h+20,22,14,14,'#f08a32');E.draw('plane',M4.trs(OX+x,h+34.5,y,0,20,1,12),{tex:signTex('ext','−','','#f08a32'),et:.3});}
