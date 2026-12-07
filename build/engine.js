@@ -41,7 +41,7 @@ const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
 in vec3 v_w;in vec3 v_n;in vec2 v_t;in vec4 v_l;
 uniform sampler2D u_tex;uniform sampler2DShadow u_sm;uniform vec3 u_tint,u_emit,u_ldir,u_lcol,u_sky,u_gnd,u_cam,u_rim;uniform float u_alpha,u_unlit,u_rec,u_glow,u_cut,u_et;
-uniform vec4 u_pl[6];uniform vec3 u_plc[6];uniform int u_npl;uniform vec2 u_smt;
+uniform vec4 u_pl[8];uniform vec3 u_plc[8];uniform int u_npl;uniform vec2 u_smt;
 out vec4 o;
 float shad(vec3 N){vec3 c=v_l.xyz/v_l.w*.5+.5;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;float b=.0012+.002*(1.-abs(dot(N,u_ldir)));float s=0.;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(u_sm,vec3(c.xy+vec2(i,j)*u_smt*1.3,c.z-b));return s/9.;}
@@ -52,7 +52,7 @@ void main(){vec4 tx=texture(u_tex,v_t);if(tx.a<u_cut)discard;vec3 base=tx.rgb*u_
  float d=smoothstep(-.05,.55,nl);float sh=u_rec>.5?shad(N):1.;
  vec3 amb=mix(u_gnd,u_sky,N.y*.5+.5);
  vec3 col=base*(amb+u_lcol*d*mix(.18,1.,sh));
- for(int i=0;i<6;i++){if(i>=u_npl)break;vec3 L=u_pl[i].xyz-v_w;float dd=length(L);float at=clamp(1.-dd/u_pl[i].w,0.,1.);at*=at;col+=base*u_plc[i]*at*(.35+.65*max(dot(N,L/dd),0.));}
+ for(int i=0;i<8;i++){if(i>=u_npl)break;vec3 L=u_pl[i].xyz-v_w;float dd=length(L);float at=clamp(1.-dd/u_pl[i].w,0.,1.);at*=at;col+=base*u_plc[i]*at*(.35+.65*max(dot(N,L/dd),0.));}
  float rim=pow(1.-max(dot(N,V),0.),3.);col+=u_rim*rim*.55*(.4+.6*sh);
  col+=u_emit+base*u_et;o=vec4(col,u_alpha<1.?u_alpha*tx.a:max(em,u_glow));}`;
 const SVS=`#version 300 es
@@ -103,7 +103,7 @@ function mkBox(){const P=[],N=[],T=[],I=[];const F=[[1,0,0],[-1,0,0],[0,1,0],[0,
  // ensure CCW from outside
  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;const e1=[P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]],e2=[P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2]];const cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];if(cr[0]*N[a]+cr[1]*N[a+1]+cr[2]*N[a+2]<0){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t;}}
  geo(P,N,T,I,'box',[[-.5,0,-.5],[.5,1,.5]]);}
-function mkCyl(seg=20,name='cyl',top=1){const P=[],N=[],T=[],I=[];for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,x=Math.cos(a)*.5,z=Math.sin(a)*.5;P.push(x,0,z,x*top,1,z*top);N.push(x*2,0,z*2,x*2,0,z*2);T.push(i/seg,1,i/seg,0);}
+function mkCyl(seg=40,name='cyl',top=1){const P=[],N=[],T=[],I=[];for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,x=Math.cos(a)*.5,z=Math.sin(a)*.5;P.push(x,0,z,x*top,1,z*top);N.push(x*2,0,z*2,x*2,0,z*2);T.push(i/seg,1,i/seg,0);}
  for(let i=0;i<seg;i++){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}
  [1,0].forEach(y=>{const c=P.length/3;P.push(0,y,0);N.push(0,y?1:-1,0);T.push(.5,.5);for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,r=y?.5*top:.5;P.push(Math.cos(a)*r,y,Math.sin(a)*r);N.push(0,y?1:-1,0);T.push(.5+Math.cos(a)*.5,.5+Math.sin(a)*.5);}
   for(let i=0;i<seg;i++)y?I.push(c,c+2+i,c+1+i):I.push(c,c+1+i,c+2+i);});
@@ -140,17 +140,19 @@ function init(canvas,pk,binBuf,imgs){cv=canvas;gl=cv.getContext('webgl2',{antial
  fb.sm=mkFB(SM,SM,{depth:1});ok=true;return true;}
 
 // camera: target point, pitch, distance, fov
+let VOX=0,VOY=0,VH0=0,VFW=0,VFH=0;function view(ox,oy,h0,fw,fh){VOX=ox;VOY=oy;VH0=h0;VFW=fw;VFH=fh;}
+const vOn=()=>VH0&&W===VFW&&H===VFH;
 function setCam(tx,ty,tz,pitch,dist,fov,yaw=0){const e=[tx+Math.sin(yaw)*Math.cos(pitch)*dist,ty+Math.sin(pitch)*dist,tz+Math.cos(yaw)*Math.cos(pitch)*dist];
- cam.v=M4.look(e,[tx,ty,tz],[0,1,0]);cam.p=M4.persp(fov,W/H,dist*.2,dist*3);cam.vp=M4.mul(cam.p,cam.v);cam.ivp=M4.inv(cam.vp);cam.eye=e;}
-function project(x,y,z){const c=M4.xf(cam.vp,x,y,z);if(c[3]<=0)return null;return[(c[0]/c[3]*.5+.5)*W,(1-(c[1]/c[3]*.5+.5))*H,c[2]/c[3]];}
-function ray(sx,sy,planeY=0){const nx=sx/W*2-1,ny=1-sy/H*2;const a=M4.xf(cam.ivp,nx,ny,-1),b=M4.xf(cam.ivp,nx,ny,1);const p0=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],p1=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];
+ cam.v=M4.look(e,[tx,ty,tz],[0,1,0]);cam.p=M4.persp(fov,W/H,dist*.2,dist*3);if(vOn()){const k=VH0/H;cam.p[0]*=k;cam.p[5]*=k;}cam.vp=M4.mul(cam.p,cam.v);cam.ivp=M4.inv(cam.vp);cam.eye=e;cam.tgt=[tx,ty,tz];}
+function project(x,y,z){const c=M4.xf(cam.vp,x,y,z);if(c[3]<=0)return null;const o=vOn();return[(c[0]/c[3]*.5+.5)*W-(o?VOX:0),(1-(c[1]/c[3]*.5+.5))*H-(o?VOY:0),c[2]/c[3]];}
+function ray(sx,sy,planeY=0){if(vOn()){sx+=VOX;sy+=VOY;}const nx=sx/W*2-1,ny=1-sy/H*2;const a=M4.xf(cam.ivp,nx,ny,-1),b=M4.xf(cam.ivp,nx,ny,1);const p0=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],p1=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];
  const t=(planeY-p0[1])/(p1[1]-p0[1]);return[p0[0]+(p1[0]-p0[0])*t,planeY,p0[2]+(p1[2]-p0[2])*t];}
 function setLight(dir,col,box){const l=Math.hypot(...dir);env.ldir=dir.map(v=>v/l);env.lcol=col;const c=[(box[0]+box[1])/2,0,(box[2]+box[3])/2];const R=Math.hypot(box[1]-box[0],box[3]-box[2])*.6;
  const e=[c[0]-env.ldir[0]*R*2,c[1]-env.ldir[1]*R*2,c[2]-env.ldir[2]*R*2];const v=M4.look(e,c,[0,1,0]);lightVP=M4.mul(M4.ortho(-R,R,-R,R,R*.5,R*3.5),v);}
 function setEnv(o){Object.assign(env,o);}
 function begin(){list=[];trans=[];lights=[];stats.draws=0;}
 function draw(key,m,o={}){const me=typeof key==='string'?meshes[key]:key;if(!me)return;const d={me,m,o};(o.alpha!==undefined&&o.alpha<1||o.blend)?trans.push(d):list.push(d);}
-function light(x,y,z,r,col){if(lights.length<6)lights.push([x,y,z,r,col]);}
+function light(x,y,z,r,col){if(lights.length<24)lights.push([x,y,z,r,col]);}
 const I4=M4.id(),UV0=[0,0,1,1];
 function bindDraw(P,d,shadow){const{me,m,o}=d;gl.uniformMatrix4fv(P.u.u_m,false,m);
  if(!shadow){const t=o.tex?(typeof o.tex==='string'?tex[o.tex]:o.tex):tex[me.tex]||tex.w;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
@@ -165,7 +167,7 @@ function end(t,fade=1){if(!ok)return;const pw=cv.width,ph=cv.height;
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb.ms.f);gl.viewport(0,0,pw,ph);const bg=env.bg||[.08,.07,.12];gl.clearColor(bg[0],bg[1],bg[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  P=progs.m;gl.useProgram(P.p);gl.uniformMatrix4fv(P.u.u_vp,false,cam.vp);gl.uniformMatrix4fv(P.u.u_lvp,false,lightVP);gl.uniform3fv(P.u.u_ldir,env.ldir);gl.uniform3fv(P.u.u_lcol,env.lcol);
  gl.uniform3fv(P.u.u_sky,env.sky||[.5,.5,.6]);gl.uniform3fv(P.u.u_gnd,env.gnd||[.2,.2,.25]);gl.uniform3fv(P.u.u_rim,env.rim||[.3,.3,.4]);gl.uniform3fv(P.u.u_cam,cam.eye);gl.uniform2f(P.u.u_smt,1/SM,1/SM);
- const pl=new Float32Array(24),pc=new Float32Array(18);lights.forEach((l,i)=>{pl.set([l[0],l[1],l[2],l[3]],i*4);pc.set(l[4],i*3);});gl.uniform4fv(P.u.u_pl,pl);gl.uniform3fv(P.u.u_plc,pc);gl.uniform1i(P.u.u_npl,lights.length);
+ const pl=new Float32Array(32),pc=new Float32Array(24);let LL=lights;if(LL.length>8){const tx=cam.tgt?cam.tgt[0]:cam.eye[0],tz=cam.tgt?cam.tgt[2]:cam.eye[2];LL=lights.map((l,i)=>[l,Math.hypot(l[0]-tx,l[2]-tz)-l[3]*.5+i*.01]).sort((a,b)=>a[1]-b[1]).slice(0,8).map(a=>a[0]);}LL.forEach((l,i)=>{pl.set([l[0],l[1],l[2],l[3]],i*4);pc.set(l[4],i*3);});gl.uniform4fv(P.u.u_pl,pl);gl.uniform3fv(P.u.u_plc,pc);gl.uniform1i(P.u.u_npl,LL.length);
  gl.uniform1i(P.u.u_tex,0);gl.uniform1i(P.u.u_sm,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fb.sm.t);
  for(const d of list){if(d.o.noCull)gl.disable(gl.CULL_FACE);if(d.o.poly){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-d.o.poly);}bindDraw(P,d,false);if(d.o.noCull)gl.enable(gl.CULL_FACE);if(d.o.poly)gl.disable(gl.POLYGON_OFFSET_FILL);}
  if(trans.length){gl.enable(gl.BLEND);gl.depthMask(false);trans.forEach(d=>{const c=M4.xf(cam.vp,d.m[12],d.m[13],d.m[14]);d.z=c[2]/c[3];});trans.sort((a,b)=>(a.o.order||0)-(b.o.order||0)||b.z-a.z);
@@ -197,5 +199,5 @@ function joints(pose,out=new Float32Array(16*8)){const n=RIG.n,G=new Float32Arra
  for(let j=0;j<n;j++){quatMat([pose[j*7],pose[j*7+1],pose[j*7+2]],[pose[j*7+3],pose[j*7+4],pose[j*7+5],pose[j*7+6]],L,0);const p=RIG.par[j];
   if(p<0)G.set(L,j*16);else G.set(M4.mul(G.subarray(p*16,p*16+16),L),j*16);out.set(M4.mul(G.subarray(j*16,j*16+16),RIG.ibm[j]),j*16);}return out;}
 function newPose(){return new Float32Array(RIG.n*7);}
-return{init,resize,setCam,project,ray,setLight,setEnv,begin,draw,light,end,texFrom,upd,rigInit,sample,blend,joints,newPose,get meshes(){return meshes},get RIG(){return RIG},stats,cam,get gl(){return gl}};
+return{init,resize,view,setCam,project,ray,setLight,setEnv,begin,draw,light,end,texFrom,upd,rigInit,sample,blend,joints,newPose,get meshes(){return meshes},get RIG(){return RIG},stats,cam,get gl(){return gl}};
 })();
