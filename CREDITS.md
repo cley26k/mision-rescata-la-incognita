@@ -9,5 +9,5 @@
 
 ## Versión 2.5D
 
-- Modelos 3D: Kenney — Mini Characters, Space Station Kit y Factory Kit (CC0, https://kenney.nl).
+- Modelos 3D: Kenney — Mini Characters, Space Station Kit, Factory Kit, Nature Kit, Survival Kit, Space Kit, Car Kit y Furniture Kit (CC0, https://kenney.nl).
 - Motor 2.5D y render: código propio de este proyecto.

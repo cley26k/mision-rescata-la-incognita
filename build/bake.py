@@ -5,20 +5,31 @@ import json, struct, sys, os, base64, math
 import numpy as np
 
 K = '/tmp/claude-0/k3d/'
-KITS = {'s': 'kenney_space-station-kit', 'f': 'kenney_factory-kit_3.0', 'c': 'kenney_mini-characters'}
+KITS = {'s': 'kenney_space-station-kit', 'f': 'kenney_factory-kit_3.0', 'c': 'kenney_mini-characters', 'v': 'kenney_survival-kit', 'k': 'kenney_car-kit'}
+PKITS = {'n': 'kenney_nature-kit', 'x': 'kenney_space-kit', 'u': 'kenney_furniture-kit'}  # material-colour kits -> shared palette texture 'p'
+PAL = []; PALN = []
+REMAP = {'stone': (124, 116, 106), 'grass': (78, 142, 86), 'leafsGreen': (62, 132, 92), 'leafsDark': (44, 104, 80), 'woodBark': (124, 86, 62),
+         'wood': (156, 108, 72), 'woodInner': (214, 180, 140), 'woodDark': (102, 72, 52), 'woodBarkDark': (92, 64, 48), 'plant': (60, 130, 92)}
 MODELS = {
  's': ['wall','wall-window','wall-window-shutters','wall-detail','wall-pillar','wall-switch','wall-banner','wall-corner','wall-door-wide',
        'floor','floor-panel','floor-detail','computer','computer-screen','computer-system','computer-wide','container','container-tall','container-flat',
        'chair','table','table-large','table-display-planet','table-inset','display-wall','display-wall-wide','pipe','pipe-bend','rocks','skip-rocks',
-       'structure-barrier','rail','bed-single','stairs-small-edge','pipe-ring-colored','pipe-end-colored'],
+       'structure-barrier','rail','bed-single','stairs-small-edge','pipe-ring-colored','pipe-end-colored','structure','structure-barrier-high','stairs','skip','table-display','balcony-rail','door-double-closed','chair-cushion'],
  'f': ['scanner-high','scanner-low','machine','machine-fortified','machine-window','machine-bed','cog-a','cog-b','cog-c','piston-round','piston-thin-round',
        'piston-square','lever-single','lever-double','button-floor-round','button-floor-square','robot-arm-a','robot-arm-b','box-large','box-small','box-long','box-wide','cone',
        'warning-orange','warning-traffic','hopper-round','oopi','pipe-large','pipe-large-long','pipe-large-bend','pipe-glass-large','screen-wide','screen-panel-wide',
        'screen-hanging-wide','screen-small','structure-doorway','structure-tall','structure-short','indicator-special-lines','indicator-special-area','crane-magnet',
-       'conveyor-stripe','catwalk-straight','top-large'],
- 'c': ['character-female-b','character-male-e','character-robot','character-female-e'],
+       'conveyor-stripe','catwalk-straight','top-large','structure-yellow-tall','structure-yellow-medium','catwalk-stairs','crane','screen-hanging-small','structure-window','structure-high','warning-traffic'],
+ 'v': ['tent','tent-canvas','campfire-pit','tree-log','tree-log-small','barrel','box','box-large','signpost','workbench','bedroll','chest','bucket','resource-wood'],
+ 'k': ['delivery','truck','cone','box'],
+ 'n': ['stone_largeA','stone_largeC','stone_largeE','stone_smallA','stone_smallC','stone_smallFlatA','stone_tallB','plant_bush','plant_bushLarge','plant_bushDetailed','plant_bushSmall',
+       'tree_palmTall','tree_palmDetailedShort','tree_palmBend','tent_detailedOpen','log_large','log_stack','campfire_stones','grass_large','grass','flower_redA','flower_yellowA','flower_purpleA',
+       'mushroom_redGroup','lily_large','stump_round','fence_simple','sign','tree_pineTallA','tree_pineRoundC','tree_pineDefaultA','tree_oak','tree_detailed','tree_fat','tree_default','stone_smallE','pot_large'],
+ 'x': ['rover','craft_speederA','craft_cargoA','satelliteDish_detailed','machine_generator','machine_wireless','barrels','meteor_detailed','desk_computer','supports_low'],
+ 'u': ['tableRound','benchCushion','lampRoundFloor','pottedPlant','stoolBar','tableCross','plantSmall1'],
+ 'c': ['character-female-b','character-male-e','character-robot','character-female-e','character-male-a','character-female-a','character-female-d','character-alien','wheelchair-power'],
 }
-CLIPS = ['idle','walk','sprint','pick-up','interact-right','emote-yes','emote-no','holding-both','sit','jump','fall','die','crouch']
+CLIPS = ['idle','walk','sprint','pick-up','interact-right','interact-left','emote-yes','emote-no','holding-both','holding-right','sit','jump','fall','die','crouch','wheelchair-sit','wheelchair-look-left','wheelchair-look-right','attack-kick-right','drive']
 FPS = 30
 
 CT = {5120: 'b', 5121: 'B', 5122: 'h', 5123: 'H', 5125: 'I', 5126: 'f'}
@@ -69,7 +80,8 @@ def put(arr):
 index = {'models': {}, 'rig': None, 'clips': {}}
 for kit, names in MODELS.items():
     for name in names:
-        j, bin_ = load(f'{K}{KITS[kit]}/Models/GLB format/{name}.glb')
+        pk = kit in PKITS
+        j, bin_ = load(f'{K}{PKITS[kit]}/Models/GLTF format/{name}.glb' if pk else f'{K}{KITS[kit]}/Models/GLB format/{name}.glb')
         # world transforms of nodes (static scene)
         par = {}
         for i, nd in enumerate(j['nodes']):
@@ -79,6 +91,16 @@ for kit, names in MODELS.items():
             while i in par: i = par[i]; M = nodemat(j['nodes'][i]) @ M
             return M
         prims = []
+        off3 = np.zeros(3, np.float32)
+        if pk:
+            l0 = np.array([1e9]*3); h0 = -l0
+            for ni, nd in enumerate(j['nodes']):
+                if 'mesh' not in nd: continue
+                M = world(ni)
+                for pr in j['meshes'][nd['mesh']]['primitives']:
+                    P = acc(j, bin_, pr['attributes']['POSITION']).astype(np.float32); P = (np.c_[P, np.ones(len(P))] @ M.T)[:, :3]
+                    l0 = np.minimum(l0, P.min(0)); h0 = np.maximum(h0, P.max(0))
+            off3 = np.array([-(l0[0]+h0[0])/2, -l0[1], -(l0[2]+h0[2])/2], np.float32)
         lo = np.array([1e9]*3); hi = -lo
         for ni, nd in enumerate(j['nodes']):
             if 'mesh' not in nd: continue
@@ -89,7 +111,13 @@ for kit, names in MODELS.items():
                 P = acc(j, bin_, at['POSITION']).astype(np.float32)
                 N = acc(j, bin_, at['NORMAL']).astype(np.float32)
                 UV = acc(j, bin_, at['TEXCOORD_0']).astype(np.float32) if 'TEXCOORD_0' in at else np.zeros((len(P), 2), np.float32)
-                P = (np.c_[P, np.ones(len(P))] @ M.T)[:, :3].astype(np.float32)
+                if pk:
+                    mt = j['materials'][pr['material']] if 'material' in pr else {}
+                    cf = tuple(int(round(min(1, max(0, c)) * 255)) for c in mt.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1])[:3])
+                    cf = REMAP.get(mt.get('name'), cf)
+                    if cf not in PAL: PAL.append(cf); PALN.append(mt.get('name'))
+                    ci = PAL.index(cf); UV = np.tile(np.array([[((ci % 16) * 4 + 2) / 64, ((ci // 16) * 4 + 2) / 64]], np.float32), (len(P), 1))
+                P = ((np.c_[P, np.ones(len(P))] @ M.T)[:, :3] + off3).astype(np.float32)
                 N = (N @ M[:3,:3].T); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
                 I = acc(j, bin_, pr['indices']).astype(np.uint16) if 'indices' in pr else np.arange(len(P), dtype=np.uint16)
                 lo = np.minimum(lo, P.min(0)); hi = np.maximum(hi, P.max(0))
@@ -107,7 +135,7 @@ for kit, names in MODELS.items():
                     Wq = np.round(Wt * 255).astype(np.int32); Wq[:, 0] += 255 - Wq.sum(1)
                     V['w'] = np.clip(Wq, 0, 255).astype(np.uint8)
                 prims.append({'vo': put(V), 'vc': len(P), 'io': put(I), 'ic': len(I), 'sk': 1 if skinned else 0})
-        index['models'][kit + ':' + name] = {'tex': kit, 'prims': prims, 'min': lo.round(4).tolist(), 'max': hi.round(4).tolist()}
+        index['models'][kit + ':' + name] = {'tex': 'p' if pk else kit, 'prims': prims, 'min': lo.round(4).tolist(), 'max': hi.round(4).tolist()}
         # rig + animation (shared by all mini characters)
         if kit == 'c' and index['rig'] is None:
             sk = j['skins'][0]; joints = sk['joints']
@@ -148,6 +176,11 @@ from PIL import Image
 for kit, d in KITS.items():
     im = Image.open(f'{K}{d}/Models/GLB format/Textures/colormap.png').convert('RGBA')
     im.save(os.path.join(out, f'tex_{kit}.png'), optimize=True)
+pim = Image.new('RGBA', (64, 64), (255, 255, 255, 255))
+for ci, c in enumerate(PAL):
+    for dx in range(4):
+        for dy in range(4): pim.putpixel(((ci % 16) * 4 + dx, (ci // 16) * 4 + dy), c + (255,))
+pim.save(os.path.join(out, 'tex_p.png')); print('palette', len(PAL), list(zip(PALN, PAL)))
 print('bin', len(blob), 'models', len(index['models']), 'clips', list(index['clips']))
-for k in ['s:wall','s:floor','s:wall-door-wide','f:scanner-high','f:machine','c:character-robot','f:cog-a','s:computer-wide','f:structure-doorway']:
+for k in ['x:satelliteDish_detailed','x:machine_generator','u:benchCushion','u:lampRoundFloor','n:stone_largeA','n:plant_bush','n:tree_palmTall','v:tent','k:delivery','x:rover','x:craft_speederA','u:tableRound','n:log_large','s:wall','s:floor','s:wall-door-wide','f:scanner-high','f:machine','c:character-robot','f:cog-a','s:computer-wide','f:structure-doorway']:
     m = index['models'][k]; print(k, m['min'], m['max'])
